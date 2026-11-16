@@ -1,0 +1,33 @@
+# ECE 285 Homework 2 — DCGAN for 128x128 WikiArt
+# DATASET
+# Place extracted WikiArt image files anywhere under data/wikiart/
+data_dir: data/wikiart
+image_size: 128
+max_images: null             # null to use every discovered image
+val_fraction: 0.10
+test_fraction: 0.10
+
+# MODEL
+latent_dim: 100
+generator_features: 64
+discriminator_features: 64
+
+# TRAINING
+epochs: 30
+batch_size: 128              # conservative 8 GB RTX 3070 starting point
+learning_rate: 0.0002
+adam_beta1: 0.5
+adam_beta2: 0.999
+seed: 42
+num_workers: 0              # Windows-compatible default
+device: auto
+
+# OUTPUTS
+output_dir: outputs/baseline
+sample_every: 5
+save_every: 5
+
+# EVALUATION
+eval_batch_size: 8
+eval_num_images: 1024
+eval_seed: 123

@@ -1,0 +1,140 @@
+\documentclass{article}
+\PassOptionsToPackage{numbers,sort&compress}{natbib}
+\usepackage[preprint]{neurips_2025}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{url,booktabs,amsmath,amsfonts,microtype,graphicx,xcolor}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+% Update once you have trained the model and calculated actual metrics.
+\newcommand{\FIDValue}{\texttt{TBD}}
+\newcommand{\ISValue}{\texttt{TBD}}
+\newcommand{\EvalCount}{\texttt{TBD}}
+\newcommand{\TrainEpochs}{30}
+\newcommand{\RepoURL}{https://github.com/GeorgioFe/ece285-deep-generative-models/tree/master/ece285_homework_2_gan}
+
+\title{WikiArt Painting Generation Using a Deep Convolutional Generative Adversarial Network}
+\author{Georgio Feghali \\
+University of California, San Diego \\
+\texttt{gfeghali@ucsd.edu}}
+\begin{document}
+\maketitle
+\vspace{-1.2em}
+\begin{center}
+\small ECE 285 Deep Generative Models --- Homework 2, Fall 2026 \\
+\href{\RepoURL}{\texttt{GitHub Repository}}
+\end{center}
+\vspace{-0.7em}
+
+\begin{abstract}
+We implement a deep convolutional generative adversarial network (DCGAN) to synthesize
+WikiArt paintings. A generator transforms 100-dimensional Gaussian noise into
+$128\times128$ RGB images while an adversarial discriminator learns to distinguish
+real paintings from generated images. We report the training losses, generated
+examples, and PyTorch-Ignite Fr\'echet Inception Distance (FID) and Inception
+Score (IS) after training. Experimental results are to be inserted upon completion.
+\end{abstract}
+
+\section{Methodology}
+\paragraph{Dataset and preprocessing.}
+We use the assigned WikiArt painting collection~\citep{wikiart} and sample up to
+12,000 images deterministically (seed 42), with 80\% training, 10\% validation,
+and 10\% held-out testing. Images are converted to RGB, resized with bicubic
+interpolation, center-cropped to $128\times128$ and normalized to $[-1,1]$.
+Exact image counts will be recorded from the split manifest.
+
+\paragraph{Architecture.}
+We implement a 128-pixel DCGAN~\citep{radford2016}.
+The generator maps $\mathbf z\sim\mathcal N(0,I)$ from 100 channels at $1\times1$
+through transposed convolutions to a $3\times128\times128$ image, using
+batch normalization, ReLU and final $\tanh$. The discriminator uses five
+stride-2 convolution blocks followed by a one-logit output layer, with
+LeakyReLU and intermediate batch normalization.
+
+\paragraph{Adversarial objectives.}
+Following the GAN formulation~\citep{goodfellow2014}, the discriminator
+minimizes binary cross entropy for real and generated images, while the generator
+uses the non-saturating objective:
+\begin{equation}
+\mathcal L_D=-\mathbb E_x\log D(x)-\mathbb E_z\log(1-D(G(z))),\qquad
+\mathcal L_G=-\mathbb E_z\log D(G(z)).
+\end{equation}
+We alternate one discriminator update with one generator update for each batch.
+
+\section{Experimental Setup}
+Training is configured for an NVIDIA RTX 3070 with PyTorch and CUDA.
+Table~\ref{tab:settings} provides the starting experiment settings.
+\begin{table}[htbp]
+\centering
+\caption{Architecture and training hyperparameters.}
+\label{tab:settings}
+\small
+\begin{tabular}{ll}
+\toprule
+\textbf{Setting} & \textbf{Value} \\
+\midrule
+Image resolution & $128\times128$ RGB \\
+Latent dimension & 100 \\
+G/D base feature channels & 64 / 64 \\
+Optimizer & Adam \\
+Learning rate & $2\times10^{-4}$ \\
+Adam $(\beta_1,\beta_2)$ & $(0.5,0.999)$ \\
+Batch size & 16 \\
+Epochs & \TrainEpochs \\
+Random seed & 42 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results}
+\paragraph{Training dynamics.}
+Figure~\ref{fig:loss} shows generator and discriminator
+binary cross-entropy losses, along with the discriminator's real/fake components.
+Because GAN optimization is adversarial, neither loss is required to decrease monotonically.
+\begin{figure}[htbp]
+\centering
+\IfFileExists{figures/loss_curves.png}{\includegraphics[width=0.79\linewidth]{figures/loss_curves.png}}{\fbox{\parbox[c][1.5cm][c]{0.75\linewidth}{\centering Insert training loss curves after training}}}
+\vspace{-0.4em}
+\caption{Generator, discriminator, and discriminator-component losses over training.}
+\label{fig:loss}
+\vspace{-0.6em}
+\end{figure}
+
+\paragraph{Generated paintings.}
+Figure~\ref{fig:samples} displays independent samples from the trained generator.
+After generating images, describe the observed color, shapes, painterly texture,
+diversity, and any artifacts or mode collapse here.
+\begin{figure}[htbp]
+\centering
+\IfFileExists{figures/generated_examples.png}{\includegraphics[width=0.46\linewidth]{figures/generated_examples.png}}{\fbox{\parbox[c][1.5cm][c]{0.48\linewidth}{\centering Insert generated image grid after training}}}
+\vspace{-0.4em}
+\caption{Unconditional synthetic paintings decoded from independent Gaussian noise vectors.}
+\label{fig:samples}
+\vspace{-0.6em}
+\end{figure}
+
+\paragraph{Quantitative evaluation.}
+We compute FID~\citep{heusel2017} and Inception Score~\citep{salimans2016}
+using PyTorch-Ignite~\citep{ignite} on \EvalCount{} held-out paintings and the
+same number of generated samples. We obtain \textbf{FID = \FIDValue} and
+\textbf{IS = \ISValue}. Images are resized to $299\times299$ RGB for InceptionV3.
+
+\section{Discussion and Conclusion}
+Insert a concise analysis here after examining actual results.
+In particular, discuss adversarial training stability, generated image diversity,
+and limitations caused by representing diverse painting styles with one unconditional GAN.
+Ignite's default FID uses 1,000-dimensional ImageNet classification logits rather
+than the conventional 2,048-dimensional pooled features, so the numerical scores
+cannot be compared directly with conventional FID benchmarks.
+
+{\small
+\begin{thebibliography}{9}
+\bibitem{goodfellow2014} I.~Goodfellow et al. Generative Adversarial Nets. \emph{NeurIPS}, 2014.
+\bibitem{radford2016} A.~Radford, L.~Metz, and S.~Chintala. Unsupervised Representation Learning with Deep Convolutional Generative Adversarial Networks. \emph{ICLR}, 2016.
+\bibitem{wikiart} WikiArt painting dataset. \url{https://www.kaggle.com/datasets/steubk/wikiart}.
+\bibitem{heusel2017} M.~Heusel et al. GANs Trained by a Two Time-Scale Update Rule Converge to a Local Nash Equilibrium. \emph{NeurIPS}, 2017.
+\bibitem{salimans2016} T.~Salimans et al. Improved Techniques for Training GANs. \emph{NeurIPS}, 2016.
+\bibitem{ignite} PyTorch-Ignite Contributors. GAN evaluation with FID and IS. \url{https://pytorch-ignite.ai/blog/gan-evaluation-with-fid-and-is/}.
+\end{thebibliography}
+}
+\end{document}
