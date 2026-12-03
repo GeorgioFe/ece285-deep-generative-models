@@ -1,0 +1,12 @@
+.venv/
+.venv311/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/*
+!data/.gitkeep
+outputs/*
+!outputs/.gitkeep
+report/figures/*
+!report/figures/.gitkeep
+*.log

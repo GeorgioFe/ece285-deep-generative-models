@@ -1,0 +1,10 @@
+# Install the platform-specific PyTorch/torchvision pair separately.
+# On the existing Windows RTX 3070 setup, torch 2.5.1+cu121 and
+# torchvision 0.20.1+cu121 are already compatible.
+numpy==1.26.4
+scipy==1.14.1
+Pillow==11.0.0
+PyYAML==6.0.2
+matplotlib==3.9.2
+pytorch-ignite==0.5.5
+tqdm>=4.66,<5

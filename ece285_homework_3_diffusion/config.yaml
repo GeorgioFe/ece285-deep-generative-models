@@ -1,0 +1,40 @@
+# Homework 3: unconditional histopathology generation with a DDPM
+# Put ONLY the extracted Histopathology collection under this path.
+data_dir: data/histopathology
+image_size: 128
+max_images: null
+val_fraction: 0.10
+test_fraction: 0.10
+
+# Noise-prediction U-Net
+base_channels: 32
+time_embed_dim: 128
+diffusion_steps: 1000
+beta_start: 0.0001
+beta_end: 0.02
+
+# Training (initial RTX 3070 8 GB settings)
+epochs: 50
+batch_size: 8
+learning_rate: 0.0002
+weight_decay: 0.0
+ema_decay: 0.999
+seed: 42
+num_workers: 0
+device: auto
+mixed_precision: true
+
+# Checkpoints and previews
+output_dir: outputs/baseline
+save_every: 10
+sample_every: 10
+sample_num_images: 25
+sample_batch_size: 5
+sampling_method: ddim
+sampling_steps: 50
+
+# Evaluation
+val_batch_size: 8
+eval_batch_size: 8
+eval_num_images: 512
+eval_seed: 123

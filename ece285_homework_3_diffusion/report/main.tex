@@ -1,0 +1,153 @@
+\documentclass{article}
+\PassOptionsToPackage{numbers,sort&compress}{natbib}
+\usepackage[preprint]{neurips_2025}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{url,booktabs,amsmath,amsfonts,microtype,xcolor,graphicx}
+
+% Replace placeholders with results after training/evaluation.
+\newcommand{\FIDResult}{TBD}
+\newcommand{\ISResult}{TBD}
+\newcommand{\CheckpointEpoch}{TBD}
+\newcommand{\RealCount}{TBD}
+\newcommand{\GeneratedCount}{TBD}
+\newcommand{\RepoURL}{https://github.com/GeorgioFe/ece285-deep-generative-models/tree/master/ece285_homework_3_ddpm}
+
+\title{Histopathology Image Generation with Denoising Diffusion Probabilistic Models}
+\author{Georgio Feghali \\
+University of California, San Diego \\
+\texttt{gfeghali@ucsd.edu}}
+
+\begin{document}
+\maketitle
+\vspace{-1.2em}
+\centerline{\small\textit{ECE 285 Deep Generative Models --- Homework 3, Fall 2026}}
+\vspace{0.2em}
+\begin{center}\small\textbf{Code:} \href{\RepoURL}{\texttt{GitHub Repository}}\end{center}
+\vspace{-0.8em}
+
+\begin{abstract}
+We implement an unconditional denoising diffusion probabilistic model (DDPM)
+for generating RGB histopathology image patches. A time-conditioned
+convolutional U-Net predicts Gaussian noise across 1,000 diffusion steps.
+We train on the Histopathology subset of the assigned scientific-image dataset,
+then generate images using a 50-step deterministic DDIM sampler.
+Our evaluation on held-out images yields FID = \FIDResult{} and
+Inception Score = \ISResult{} (results to be inserted after training).
+\end{abstract}
+
+\section{Introduction}
+Diffusion models learn data distributions by reversing a gradually applied
+Gaussian-noise process~\citep{ho2020}. We investigate whether a compact,
+from-scratch DDPM can synthesize histopathology-like tissue textures and
+staining patterns from random noise.
+
+\section{Methodology}
+\paragraph{Dataset and preprocessing.}
+The assigned Histopathology collection contains 5,179 files according to the
+homework specification~\citep{dataset}. We use only this collection and create
+a seeded 80/10/10 image-level train/validation/test split; exact usable counts
+are recorded in \texttt{split\_manifest.json}. Images are converted to RGB,
+resized, center-cropped to $128\times128$, and normalized to $[-1,1]$.
+
+\paragraph{Forward and reverse diffusion.}
+With a linear variance schedule $\beta_t\in[10^{-4},0.02]$ and
+$\bar\alpha_t=\prod_{s=1}^t (1-\beta_s)$, we corrupt clean images as
+\begin{equation}
+\mathbf x_t=\sqrt{\bar\alpha_t}\mathbf x_0+
+\sqrt{1-\bar\alpha_t}\,\boldsymbol\epsilon,\qquad
+\boldsymbol\epsilon\sim\mathcal N(0,I).
+\end{equation}
+A residual U-Net~\citep{ronneberger2015} conditioned on sinusoidal timestep
+embeddings predicts the injected noise. We minimize the simplified objective
+\begin{equation}
+\mathcal L_{\mathrm{DDPM}}=\mathbb E_{\mathbf x_0,t,\epsilon}
+\left[\|\epsilon-\epsilon_\theta(\mathbf x_t,t)\|_2^2\right]
+\end{equation}
+using mean reduction over pixels and batches. The decoder-free model samples
+from Gaussian noise by iterative denoising; a reduced-step deterministic
+DDIM sampler~\citep{song2021} speeds up generation.
+
+\section{Experimental Setup}
+Training uses PyTorch on an NVIDIA RTX 3070, Adam, and exponential moving
+average (EMA) model parameters for sampling. Table~\ref{tab:params} lists the
+\emph{initial} settings; update it if you change the run configuration.
+\begin{table}[t]
+\centering\small
+\caption{Initial training and sampling hyperparameters.}
+\label{tab:params}
+\begin{tabular}{ll}
+\toprule
+Parameter & Setting \\
+\midrule
+Resolution / channels & $128\times128$ / 3 (RGB) \\
+Network / base channels & Time-conditioned U-Net / 32 \\
+Diffusion steps / schedule & 1000 / linear $\beta$ \\
+Optimizer / learning rate & Adam / $2\times10^{-4}$ \\
+Batch size / planned epochs & 8 / 50 \\
+EMA decay / seed & 0.999 / 42 \\
+Sampling & DDIM, 50 steps, $\eta=0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results}
+\paragraph{Training behavior.}
+Figure~\ref{fig:loss} shows training and validation noise-prediction MSE.
+\textbf{After training, replace this sentence with the observed convergence
+pattern and final losses.}
+\begin{figure}[t]
+\centering
+\IfFileExists{figures/loss_curves.png}{\includegraphics[width=0.88\linewidth]{figures/loss_curves.png}}{\fbox{\parbox{0.8\linewidth}{\centering Insert loss\_curves.png}}}
+\caption{Training and validation epsilon-prediction MSE across epochs.}
+\label{fig:loss}
+\end{figure}
+
+\paragraph{Qualitative generation.}
+Figure~\ref{fig:generated} shows independently sampled histopathology patches
+from the EMA model, without real images as inputs.
+\textbf{After training, describe actual visual strengths and artifacts.}
+\begin{figure}[t]
+\centering
+\IfFileExists{figures/generated_examples.png}{\includegraphics[width=0.48\linewidth]{figures/generated_examples.png}}{\fbox{\parbox{0.46\linewidth}{\centering Insert generated\_examples.png}}}
+\caption{Synthetic histopathology patches from random Gaussian noise.}
+\label{fig:generated}
+\end{figure}
+
+\paragraph{Quantitative evaluation.}
+We calculate FID~\citep{heusel2017} and Inception Score~\citep{salimans2016}
+using PyTorch-Ignite~\citep{ignite}. Synthetic images and untouched test
+images are resized to $299\times299$ before InceptionV3 evaluation.
+\begin{table}[t]
+\centering\small
+\caption{Final evaluation (replace placeholders from \texttt{metrics.json}).}
+\begin{tabular}{lc}\toprule
+Metric & Result \\
+\midrule
+FID ($\downarrow$) & \FIDResult \\
+Inception Score ($\uparrow$) & \ISResult \\
+Real / generated images & \RealCount{} / \GeneratedCount \\
+Checkpoint epoch & \CheckpointEpoch \\
+\bottomrule\end{tabular}
+\end{table}
+
+\section{Discussion and Conclusion}
+\textbf{Replace this paragraph after inspecting generated images and training
+curves.} Discuss whether the model captured tissue textures, staining and
+cell-like structures, plus limitations caused by data size, image resolution,
+and sampling budget. Ignite's default FID uses 1,000-dimensional ImageNet
+classification logits instead of the conventional 2,048-dimensional pooled
+features, so it is not directly comparable to standard FID; ImageNet metrics
+also do not establish histopathologic realism.
+
+\begin{thebibliography}{9}
+\bibitem{ho2020} J.~Ho, A.~Jain, and P.~Abbeel. Denoising Diffusion Probabilistic Models. \emph{NeurIPS}, 2020.
+\bibitem{ronneberger2015} O.~Ronneberger, P.~Fischer, and T.~Brox. U-Net: Convolutional Networks for Biomedical Image Segmentation. \emph{MICCAI}, 2015.
+\bibitem{song2021} J.~Song, C.~Meng, and S.~Ermon. Denoising Diffusion Implicit Models. \emph{ICLR}, 2021.
+\bibitem{dataset} Scientific Image Classification Dataset: Histopathology. \url{https://www.kaggle.com/datasets/rushilprajapati/data-final}.
+\bibitem{heusel2017} M.~Heusel et al. GANs Trained by a Two Time-Scale Update Rule Converge to a Local Nash Equilibrium. \emph{NeurIPS}, 2017.
+\bibitem{salimans2016} T.~Salimans et al. Improved Techniques for Training GANs. \emph{NeurIPS}, 2016.
+\bibitem{ignite} PyTorch-Ignite. FID and InceptionScore. \url{https://pytorch-ignite.ai/blog/gan-evaluation-with-fid-and-is/}.
+\end{thebibliography}
+\end{document}
